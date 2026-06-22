@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>子网划分计算器</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --ink: #172033;
+      --muted: #5d6b82;
+      --line: #d8e0ec;
+      --accent: #0f766e;
+      --accent-dark: #115e59;
+      --warn: #b45309;
+      --danger: #b91c1c;
+      --soft: #e9f5f3;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+
+    header {
+      background: #1f2937;
+      color: #fff;
+      padding: 28px 20px;
+    }
+
+    .wrap {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(26px, 4vw, 42px);
+      letter-spacing: 0;
+    }
+
+    header p {
+      margin: 0;
+      color: #d7dee9;
+      max-width: 760px;
+    }
+
+    main {
+      padding: 24px 0 40px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+      box-shadow: 0 10px 26px rgba(23, 32, 51, 0.06);
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+    }
+
+    label {
+      display: block;
+      margin: 14px 0 6px;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid #b9c5d6;
+      border-radius: 6px;
+      padding: 9px 11px;
+      font: inherit;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    input:focus {
+      outline: 3px solid rgba(15, 118, 110, 0.18);
+      border-color: var(--accent);
+    }
+
+    .hint {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    button {
+      min-height: 42px;
+      border: 0;
+      border-radius: 6px;
+      padding: 0 15px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: var(--accent);
+      color: #fff;
+      flex: 1;
+    }
+
+    .primary:hover {
+      background: var(--accent-dark);
+    }
+
+    .ghost {
+      background: #e8edf5;
+      color: #263348;
+    }
+
+    .message {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid;
+      font-size: 14px;
+    }
+
+    .message.error {
+      display: block;
+      color: var(--danger);
+      background: #fff1f2;
+      border-color: #fecdd3;
+    }
+
+    .message.warn {
+      display: block;
+      color: var(--warn);
+      background: #fff7ed;
+      border-color: #fed7aa;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fbfdff;
+      min-height: 76px;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 17px;
+      overflow-wrap: anywhere;
+    }
+
+    .note {
+      margin: 0 0 16px;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--soft);
+      color: #134e4a;
+      border: 1px solid #b7dfda;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 14px;
+    }
+
+    th {
+      color: #314158;
+      background: #f3f6fb;
+      white-space: nowrap;
+    }
+
+    .table-box {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .empty {
+      color: var(--muted);
+      padding: 36px 16px;
+      text-align: center;
+      border: 1px dashed #b8c4d4;
+      border-radius: 8px;
+      background: #fbfdff;
+    }
+
+    footer {
+      color: var(--muted);
+      font-size: 13px;
+      padding-top: 14px;
+    }
+
+    @media (max-width: 860px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .summary {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>子网划分计算器</h1>
+      <p>输入 IPv4 地址、CIDR 前缀和目标子网数量，计算原网络信息并列出划分后的子网范围。</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="layout">
+      <section class="panel" aria-label="输入区">
+        <h2>输入参数</h2>
+        <label for="ip">IPv4 地址</label>
+        <input id="ip" value="192.168.1.10" inputmode="numeric" autocomplete="off">
+        <div class="hint">示例：192.168.1.10</div>
+
+        <label for="cidr">CIDR 前缀</label>
+        <input id="cidr" value="24" type="number" min="0" max="32">
+        <div class="hint">范围：0 到 32</div>
+
+        <label for="subnets">需要划分的子网数量</label>
+        <input id="subnets" value="4" type="number" min="1" max="1024">
+        <div class="hint">如果不是 2 的幂，工具会向上取整到可容纳的数量。</div>
+
+        <div class="actions">
+          <button class="primary" id="calculate">计算</button>
+          <button class="ghost" id="reset">重置</button>
+        </div>
+        <div id="message" class="message"></div>
+      </section>
+
+      <section class="panel" aria-label="结果区">
+        <h2>计算结果</h2>
+        <div id="result">
+          <div class="empty">点击“计算”后显示子网划分结果。</div>
+        </div>
+      </section>
+    </div>
+    <footer>
+      说明：本工具用于课程学习，重点展示 CIDR 和 IPv4 子网划分思路。实际网络规划还需要结合路由、安全策略和地址管理要求。
+    </footer>
+  </main>
+
+  <script>
+    const ipInput = document.querySelector("#ip");
+    const cidrInput = document.querySelector("#cidr");
+    const subnetsInput = document.querySelector("#subnets");
+    const messageBox = document.querySelector("#message");
+    const resultBox = document.querySelector("#result");
+
+    function parseIp(ip) {
+      const parts = ip.trim().split(".");
+      if (parts.length !== 4) {
+        throw new Error("IPv4 地址必须包含 4 个十进制字段。");
+      }
+
+      const nums = parts.map((part) => {
+        if (!/^\d+$/.test(part)) {
+          throw new Error("IPv4 地址只能包含数字和点。");
+        }
+        const value = Number(part);
+        if (value < 0 || value > 255) {
+          throw new Error("IPv4 地址每一段都必须在 0 到 255 之间。");
+        }
+        return value;
+      });
+
+      return nums.reduce((total, value) => ((total << 8) | value) >>> 0, 0);
+    }
+
+    function intToIp(value) {
+      return [
+        (value >>> 24) & 255,
+        (value >>> 16) & 255,
+        (value >>> 8) & 255,
+        value & 255
+      ].join(".");
+    }
+
+    function prefixToMask(prefix) {
+      if (prefix === 0) {
+        return 0;
+      }
+      return (0xffffffff << (32 - prefix)) >>> 0;
+    }
+
+    function usableRange(network, broadcast, prefix) {
+      if (prefix === 32) {
+        return {
+          first: intToIp(network),
+          last: intToIp(network),
+          hosts: 1
+        };
+      }
+      if (prefix === 31) {
+        return {
+          first: intToIp(network),
+          last: intToIp(broadcast),
+          hosts: 2
+        };
+      }
+      return {
+        first: intToIp((network + 1) >>> 0),
+        last: intToIp((broadcast - 1) >>> 0),
+        hosts: Math.max(0, broadcast - network - 1)
+      };
+    }
+
+    function subnetBitsNeeded(count) {
+      return Math.ceil(Math.log2(count));
+    }
+
+    function validateInputs() {
+      const ipNumber = parseIp(ipInput.value);
+      const cidr = Number(cidrInput.value);
+      const wantedSubnets = Number(subnetsInput.value);
+
+      if (!Number.isInteger(cidr) || cidr < 0 || cidr > 32) {
+        throw new Error("CIDR 前缀必须是 0 到 32 之间的整数。");
+      }
+      if (!Number.isInteger(wantedSubnets) || wantedSubnets < 1 || wantedSubnets > 1024) {
+        throw new Error("子网数量必须是 1 到 1024 之间的整数。");
+      }
+
+      return { ipNumber, cidr, wantedSubnets };
+    }
+
+    function calculate() {
+      messageBox.className = "message";
+      messageBox.textContent = "";
+
+      try {
+        const { ipNumber, cidr, wantedSubnets } = validateInputs();
+        const mask = prefixToMask(cidr);
+        const network = (ipNumber & mask) >>> 0;
+        const blockSize = 2 ** (32 - cidr);
+        const broadcast = (network + blockSize - 1) >>> 0;
+        const originalRange = usableRange(network, broadcast, cidr);
+        const extraBits = subnetBitsNeeded(wantedSubnets);
+        const newPrefix = cidr + extraBits;
+
+        if (newPrefix > 32) {
+          throw new Error("当前网络太小，无法划分出这么多子网。请减少子网数量或使用更短的 CIDR 前缀。");
+        }
+
+        const actualSubnets = 2 ** extraBits;
+        const subnetBlockSize = 2 ** (32 - newPrefix);
+        const rows = [];
+
+        for (let index = 0; index < actualSubnets; index += 1) {
+          const subnetNetwork = (network + index * subnetBlockSize) >>> 0;
+          const subnetBroadcast = (subnetNetwork + subnetBlockSize - 1) >>> 0;
+          const range = usableRange(subnetNetwork, subnetBroadcast, newPrefix);
+          rows.push({
+            index: index + 1,
+            network: intToIp(subnetNetwork),
+            prefix: newPrefix,
+            mask: intToIp(prefixToMask(newPrefix)),
+            first: range.first,
+            last: range.last,
+            broadcast: intToIp(subnetBroadcast),
+            hosts: range.hosts
+          });
+        }
+
+        const warning = actualSubnets === wantedSubnets
+          ? ""
+          : `目标数量 ${wantedSubnets} 不是 2 的幂，已按二进制划分规则生成 ${actualSubnets} 个子网。`;
+
+        if (warning) {
+          messageBox.className = "message warn";
+          messageBox.textContent = warning;
+        }
+
+        renderResult({
+          inputIp: ipInput.value.trim(),
+          cidr,
+          network: intToIp(network),
+          mask: intToIp(mask),
+          broadcast: intToIp(broadcast),
+          first: originalRange.first,
+          last: originalRange.last,
+          hosts: originalRange.hosts,
+          blockSize,
+          newPrefix,
+          actualSubnets,
+          subnetBlockSize,
+          rows
+        });
+      } catch (error) {
+        messageBox.className = "message error";
+        messageBox.textContent = error.message;
+        resultBox.innerHTML = '<div class="empty">请修正输入后重新计算。</div>';
+      }
+    }
+
+    function renderResult(data) {
+      resultBox.innerHTML = `
+        <div class="note">
+          输入 ${data.inputIp}/${data.cidr} 属于网络 ${data.network}/${data.cidr}。划分后使用 /${data.newPrefix}，共生成 ${data.actualSubnets} 个子网，每个地址块大小为 ${data.subnetBlockSize}。
+        </div>
+        <div class="summary">
+          ${metric("原网络地址", `${data.network}/${data.cidr}`)}
+          ${metric("子网掩码", data.mask)}
+          ${metric("广播地址", data.broadcast)}
+          ${metric("可用主机范围", `${data.first} - ${data.last}`)}
+          ${metric("原网络可用主机数", data.hosts)}
+          ${metric("原网络地址块大小", data.blockSize)}
+        </div>
+        <div class="table-box">
+          <table>
+            <thead>
+              <tr>
+                <th>序号</th>
+                <th>子网地址</th>
+                <th>子网掩码</th>
+                <th>可用主机范围</th>
+                <th>广播地址</th>
+                <th>可用主机数</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.rows.map((row) => `
+                <tr>
+                  <td>${row.index}</td>
+                  <td>${row.network}/${row.prefix}</td>
+                  <td>${row.mask}</td>
+                  <td>${row.first} - ${row.last}</td>
+                  <td>${row.broadcast}</td>
+                  <td>${row.hosts}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function metric(label, value) {
+      return `<div class="metric"><span>${label}</span><strong>${value}</strong></div>`;
+    }
+
+    document.querySelector("#calculate").addEventListener("click", calculate);
+    document.querySelector("#reset").addEventListener("click", () => {
+      ipInput.value = "192.168.1.10";
+      cidrInput.value = "24";
+      subnetsInput.value = "4";
+      messageBox.className = "message";
+      messageBox.textContent = "";
+      resultBox.innerHTML = '<div class="empty">点击“计算”后显示子网划分结果。</div>';
+    });
+
+    calculate();
+  </script>
+</body>
+</html>
